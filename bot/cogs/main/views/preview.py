@@ -3,7 +3,7 @@ from discord import ui, Interaction, ButtonStyle, MediaGalleryItem, SeparatorSpa
 from dotenv import dotenv_values
 
 from .. import views
-from ..constants import DEFAULT_EVENT_IMAGE_URI, get_default_event_image_file
+from ..constants import DEFAULT_EVENT_IMAGE_URI, get_local_image_file
 
 config = dotenv_values("./bot/.env")
 
@@ -43,7 +43,8 @@ class PrewiewActionRow(ui.ActionRow):
         event_info_channel = interaction.guild.get_channel(int(config["EVENT_INFO_ID"]))
         cinema_info_channel = interaction.guild.get_channel(int(config["CINEMA_INFO_ID"]))
         announcement = views.AnnouncmentView(image_url=self.image_url, main_text=self.text1, secondary_text=self.text2)
-        send_kwargs = {"file": get_default_event_image_file()} if self.image_url == DEFAULT_EVENT_IMAGE_URI else {}
+        local_image_file = get_local_image_file(self.image_url)
+        send_kwargs = {"file": local_image_file} if local_image_file else {}
         if self.event_type == 1:
             await event_info_channel.send(view=announcement, **send_kwargs)
         else:

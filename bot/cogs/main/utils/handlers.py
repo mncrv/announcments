@@ -4,7 +4,7 @@ import re
 from dotenv import dotenv_values
 
 from .. import utils, views
-from ..constants import DEFAULT_EVENT_IMAGE_PATH, DEFAULT_EVENT_IMAGE_URI, get_default_event_image_file
+from ..constants import DEFAULT_EVENT_IMAGE_URI, get_local_image_file, get_local_image_path
 from ..modals import CinemaTemplateModal, EventTemplateModal, TimeModal
 
 config = dotenv_values("./bot/.env")
@@ -60,16 +60,17 @@ async def modal_submit_handler(
     )
 
     is_day = utils.is_time_in_range(4, 16)
+    template_image_url = template.get("image", "") if is_template else ""
     image_input = getattr(modal, "image", None)
     custom_image_url = (
         image_input.value.strip() if image_input and image_input.value else ""
     )
-    image_url = custom_image_url or DEFAULT_EVENT_IMAGE_URI
-    uses_default_image = image_url == DEFAULT_EVENT_IMAGE_URI
+    image_url = template_image_url or custom_image_url or DEFAULT_EVENT_IMAGE_URI
+    local_image_path = get_local_image_path(image_url)
     image = (
-        await utils.dowload_image_bytes(image_url=custom_image_url)
-        if custom_image_url
-        else DEFAULT_EVENT_IMAGE_PATH.read_bytes()
+        local_image_path.read_bytes()
+        if local_image_path
+        else await utils.dowload_image_bytes(image_url=image_url)
     )
 
     # Создание события
@@ -99,20 +100,17 @@ async def modal_submit_handler(
                 event_type=type,
                 do_return=True if is_template else False,
             )
+            local_image_file = get_local_image_file(image_url)
             if is_template:
                 edit_kwargs = (
-                    {"attachments": [get_default_event_image_file()]}
-                    if uses_default_image
-                    else {}
+                    {"attachments": [local_image_file]} if local_image_file else {}
                 )
                 await interaction.followup.edit_message(
                     message_id=message_id, view=event_preview, **edit_kwargs
                 )
             else:
                 send_kwargs = (
-                    {"file": get_default_event_image_file()}
-                    if uses_default_image
-                    else {}
+                    {"file": local_image_file} if local_image_file else {}
                 )
                 await senior_staff_channel.send(view=event_preview, **send_kwargs)
                 await interaction.followup.edit_message(
@@ -131,8 +129,9 @@ async def modal_submit_handler(
                 event_type=type,
                 do_return=False,
             )
+            local_image_file = get_local_image_file(image_url)
             send_kwargs = (
-                {"file": get_default_event_image_file()} if uses_default_image else {}
+                {"file": local_image_file} if local_image_file else {}
             )
             await senior_staff_channel.send(view=cinema_preview, **send_kwargs)
             await interaction.followup.edit_message(
