@@ -1,0 +1,8 @@
+services:
+  bot:
+    build: .
+    container_name: announcements-bot
+    init: true
+    restart: unless-stopped
+    volumes:
+      - ./bot/.env:/app/bot/.env:ro
