@@ -4,92 +4,141 @@ import re
 from dotenv import dotenv_values
 
 from .. import utils, views
+from ..constants import DEFAULT_EVENT_IMAGE_PATH, DEFAULT_EVENT_IMAGE_URI, get_default_event_image_file
 from ..modals import CinemaTemplateModal, EventTemplateModal, TimeModal
 
 config = dotenv_values("./bot/.env")
+
 
 async def select_handler(interaction: Interaction, select: ui.Select):
     selected = select.values[0]
     match selected:
         case "event":
-            await interaction.response.edit_message(
-                view=views.SecondStep()
-            )
+            await interaction.response.edit_message(view=views.SecondStep())
         case "cinema":
             await interaction.response.send_modal(CinemaTemplateModal())
         case "own_template":
             await interaction.response.edit_message(view=views.VoiceTypeSelect())
         case "tribune":
-            await interaction.response.send_modal(EventTemplateModal(voice_type=selected))
+            await interaction.response.send_modal(
+                EventTemplateModal(voice_type=selected)
+            )
         case "voice_chat":
-            await interaction.response.send_modal(EventTemplateModal(voice_type=selected))
+            await interaction.response.send_modal(
+                EventTemplateModal(voice_type=selected)
+            )
         case _:
             template = utils.get_templates_list()["AnnouncmentViews"][selected]
             await interaction.response.send_modal(TimeModal(template=template))
 
-async def modal_submit_handler(interaction: Interaction, modal: ui.Modal, type: int, voice_type: str = "voice_chat", is_template: bool = False, template: dict | None = None):
+
+async def modal_submit_handler(
+    interaction: Interaction,
+    modal: ui.Modal,
+    type: int,
+    voice_type: str = "voice_chat",
+    is_template: bool = False,
+    template: dict | None = None,
+):
     message_id = interaction.message.id
-           
+
     # Сразу отвечаем на запрос дабы избежать ошибки 404
     await interaction.response.defer()
 
-    channel_id = (config["EVENT_VOICE_ID"] if voice_type == "voice_chat" else config["EVENT_TRIBUNE_ID"]) if type == 1 else config["CINEMA_TRIBUNE_ID"]
+    channel_id = (
+        (
+            config["EVENT_VOICE_ID"]
+            if voice_type == "voice_chat"
+            else config["EVENT_TRIBUNE_ID"]
+        )
+        if type == 1
+        else config["CINEMA_TRIBUNE_ID"]
+    )
     channel = interaction.guild.get_channel(int(channel_id))
-    senior_staff_channel = interaction.guild.get_channel(int(config["SENIOR_STAFF_CHAT_ID"]))
+    senior_staff_channel = interaction.guild.get_channel(
+        int(config["SENIOR_STAFF_CHAT_ID"])
+    )
 
     is_day = utils.is_time_in_range(4, 16)
-    default_image_url = config["EVENT_DAY_IMAGE_LINK"] if is_day else config["EVENT_NIGHT_IMAGE_LINK"]
     image_input = getattr(modal, "image", None)
-    custom_image_url = image_input.value.strip() if image_input and image_input.value else ""
-    image_url = custom_image_url or (default_image_url if type == 1 else modal.image.value)
+    custom_image_url = (
+        image_input.value.strip() if image_input and image_input.value else ""
+    )
+    image_url = custom_image_url or DEFAULT_EVENT_IMAGE_URI
+    uses_default_image = image_url == DEFAULT_EVENT_IMAGE_URI
+    image = (
+        await utils.dowload_image_bytes(image_url=custom_image_url)
+        if custom_image_url
+        else DEFAULT_EVENT_IMAGE_PATH.read_bytes()
+    )
 
     # Создание события
     event = await interaction.guild.create_scheduled_event(
         name=template["Container"]["game_name"] if is_template else modal.name.value,
         start_time=utils.date_to_timestamp(date_str=modal.time.value)[1],
         channel=channel,
-        description=template["Container"]["desc"] if is_template else modal.description.value,
-        image=await utils.dowload_image_bytes(image_url=image_url),
+        description=template["Container"]["desc"]
+        if is_template
+        else modal.description.value,
+        image=image,
         privacy_level=PrivacyLevel.guild_only,
-        entity_type=EntityType.voice if voice_type == "voice_chat" and type == 1 else EntityType.stage_instance
+        entity_type=EntityType.voice
+        if voice_type == "voice_chat" and type == 1
+        else EntityType.stage_instance,
     )
 
     match type:
         case 1:
             event_preview = views.AnnouncmentPreview(
                 image_url=image_url,
-                main_text=f"# {config["UTIL_DAY_THEME_FLOWER" if is_day else "UTIL_NIGHT_THEME_FLOWER"]}{template["Container"]["name"]}\n{template["Container"]["desc"]}\n> Место проведения: <#{config["EVENT_VOICE_ID"] if voice_type == "voice_chat" else config["EVENT_TRIBUNE_ID"]}>\n> Ивентмод: <@{interaction.user.id}>" if is_template else f"# {config["UTIL_DAY_THEME_FLOWER" if is_day else "UTIL_NIGHT_THEME_FLOWER"]}・**Ждём всех на игру {modal.name.value}**\n{modal.description.value}\n> Место проведения: <#{config["EVENT_VOICE_ID"] if voice_type == "voice_chat" else config["EVENT_TRIBUNE_ID"]}>\n> Ивентмод: <@{interaction.user.id}>",
+                main_text=f"# {config['UTIL_DAY_THEME_FLOWER' if is_day else 'UTIL_NIGHT_THEME_FLOWER']}{template['Container']['name']}\n{template['Container']['desc']}\n> Место проведения: <#{config['EVENT_VOICE_ID'] if voice_type == 'voice_chat' else config['EVENT_TRIBUNE_ID']}>\n> Ивентмод: <@{interaction.user.id}>"
+                if is_template
+                else f"# {config['UTIL_DAY_THEME_FLOWER' if is_day else 'UTIL_NIGHT_THEME_FLOWER']}・**Ждём всех на игру {modal.name.value}**\n{modal.description.value}\n> Место проведения: <#{config['EVENT_VOICE_ID'] if voice_type == 'voice_chat' else config['EVENT_TRIBUNE_ID']}>\n> Ивентмод: <@{interaction.user.id}>",
                 secondary_text=f"""{config["UTIL_DAY_CLOCK_TOP" if is_day else "UTIL_NIGHT_CLOCK_TOP"]}ㅤ**Время проведения:**\n{config["UTIL_DAY_CLOCK_BOTTOM" if is_day else "UTIL_NIGHT_CLOCK_BOTTOM"]}ㅤ<t:{utils.date_to_timestamp(date_str=modal.time.value)[0]}:f> [Уведомить меня](https://discord.gg/heavenlyy?event={event.id})\n{config["UTIL_DAY_FISH_TOP" if is_day else "UTIL_NIGHT_FISH_TOP"]}ㅤ**Награды за участие:**\n{config["UTIL_DAY_FISH_BOTTOM" if is_day else "UTIL_NIGHT_FISH_BOTTOM"]}ㅤ5 кейсов **"Ларец Полной Луны"** (<:larecpolnoilunia:1425467575487430747>)""",
                 event_id=event.id,
                 event_type=type,
-                do_return=True if is_template else False
+                do_return=True if is_template else False,
             )
-            if is_template: 
+            if is_template:
+                edit_kwargs = (
+                    {"attachments": [get_default_event_image_file()]}
+                    if uses_default_image
+                    else {}
+                )
                 await interaction.followup.edit_message(
-                    message_id=message_id,
-                    view=event_preview
+                    message_id=message_id, view=event_preview, **edit_kwargs
                 )
             else:
-                await senior_staff_channel.send(
-                    view=event_preview
+                send_kwargs = (
+                    {"file": get_default_event_image_file()}
+                    if uses_default_image
+                    else {}
                 )
+                await senior_staff_channel.send(view=event_preview, **send_kwargs)
                 await interaction.followup.edit_message(
                     message_id=message_id,
-                    view=views.FinishedView(text="Заполненный шаблон отправлен высшей модерации на рассмотрение.")
+                    view=views.FinishedView(
+                        text="Заполненный шаблон отправлен высшей модерации на рассмотрение."
+                    ),
+                    attachments=[],
                 )
         case 2:
             cinema_preview = views.AnnouncmentPreview(
                 image_url=image_url,
-                main_text=f"# {config["UTIL_DAY_THEME_FLOWER" if is_day else "UTIL_NIGHT_THEME_FLOWER"]}・**{modal.name.value}**\n{modal.description.value}\n> Место проведения: <#{config["CINEMA_TRIBUNE_ID"]}>\n> Ивентмод: <@{interaction.user.id}>",
+                main_text=f"# {config['UTIL_DAY_THEME_FLOWER' if is_day else 'UTIL_NIGHT_THEME_FLOWER']}・**{modal.name.value}**\n{modal.description.value}\n> Место проведения: <#{config['CINEMA_TRIBUNE_ID']}>\n> Ивентмод: <@{interaction.user.id}>",
                 secondary_text=f"""{config["UTIL_DAY_CLOCK_TOP" if is_day else "UTIL_NIGHT_CLOCK_TOP"]}ㅤ**Время проведения:**\n{config["UTIL_DAY_CLOCK_BOTTOM" if is_day else "UTIL_NIGHT_CLOCK_BOTTOM"]}ㅤ<t:{utils.date_to_timestamp(date_str=modal.time.value)[0]}:f> [Уведомить меня](https://discord.gg/heavenlyy?event={event.id})\n{config["UTIL_DAY_FISH_TOP" if is_day else "UTIL_NIGHT_FISH_TOP"]}ㅤ**Награды за участие:**\n{config["UTIL_DAY_FISH_BOTTOM" if is_day else "UTIL_NIGHT_FISH_BOTTOM"]}ㅤ5 кейсов **"Ларец Полной Луны"** (<:larecpolnoilunia:1425467575487430747>)""",
                 event_id=event.id,
                 event_type=type,
-                do_return=False
+                do_return=False,
             )
-            await senior_staff_channel.send(
-                view=cinema_preview
+            send_kwargs = (
+                {"file": get_default_event_image_file()} if uses_default_image else {}
             )
+            await senior_staff_channel.send(view=cinema_preview, **send_kwargs)
             await interaction.followup.edit_message(
                 message_id=message_id,
-                view=views.FinishedView(text="Заполненный шаблон отправлен высшей модерации на рассмотрение.")
+                view=views.FinishedView(
+                    text="Заполненный шаблон отправлен высшей модерации на рассмотрение."
+                ),
+                attachments=[],
             )
