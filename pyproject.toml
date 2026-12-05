@@ -1,7 +1,7 @@
 [project]
-name = "epstein-i-fuck-niggers"
+name = "announcements-bot"
 version = "0.1.0"
-description = "Add your description here"
+description = "Discord bot for creating and publishing event announcements"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
