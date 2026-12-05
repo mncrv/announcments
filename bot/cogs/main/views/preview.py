@@ -1,8 +1,9 @@
 from discord import ui, Interaction, ButtonStyle, MediaGalleryItem, SeparatorSpacing
 
-from .. import views, utils
-
 from dotenv import dotenv_values
+
+from .. import views
+from ..constants import DEFAULT_EVENT_IMAGE_URI, get_default_event_image_file
 
 config = dotenv_values("./bot/.env")
 
@@ -25,11 +26,13 @@ class PrewiewActionRow(ui.ActionRow):
         await event.delete()
         if self.do_return:
             await interaction.response.edit_message(
-                view=views.FirstStep()
+                view=views.FirstStep(),
+                attachments=[]
             )
         else:
             await interaction.response.edit_message(
-                view=views.FinishedView(text="Событие было удалено")
+                view=views.FinishedView(text="Событие было удалено"),
+                attachments=[]
             )
 
     @ui.button(
@@ -39,18 +42,19 @@ class PrewiewActionRow(ui.ActionRow):
     async def send_announcment(self, interaction: Interaction, button: ui.Button):
         event_info_channel = interaction.guild.get_channel(int(config["EVENT_INFO_ID"]))
         cinema_info_channel = interaction.guild.get_channel(int(config["CINEMA_INFO_ID"]))
+        announcement = views.AnnouncmentView(image_url=self.image_url, main_text=self.text1, secondary_text=self.text2)
+        send_kwargs = {"file": get_default_event_image_file()} if self.image_url == DEFAULT_EVENT_IMAGE_URI else {}
         if self.event_type == 1:
-            await event_info_channel.send(
-                view=views.AnnouncmentView(image_url=self.image_url, main_text=self.text1, secondary_text=self.text2)
-            )
+            await event_info_channel.send(view=announcement, **send_kwargs)
         else:
-            await cinema_info_channel.send(
-                view=views.AnnouncmentView(image_url=self.image_url, main_text=self.text1, secondary_text=self.text2)
-            )
-        await interaction.response.edit_message(view=views.FinishedView(text="Событие анонсировано"))
+            await cinema_info_channel.send(view=announcement, **send_kwargs)
+        await interaction.response.edit_message(
+            view=views.FinishedView(text="Событие анонсировано"),
+            attachments=[]
+        )
 
 class AnnouncmentPreview(ui.LayoutView):
-    def __init__(self, image_url: str = config["EVENT_DAY_IMAGE_LINK"] if utils.is_time_in_range(4, 16) else config["EVENT_NIGHT_IMAGE_LINK"], main_text: str = "", secondary_text: str = "", event_id: int = None, event_type: int = 1, do_return: bool = True):
+    def __init__(self, image_url: str = DEFAULT_EVENT_IMAGE_URI, main_text: str = "", secondary_text: str = "", event_id: int = None, event_type: int = 1, do_return: bool = True):
         super().__init__()
         self.text1 = main_text  
         self.text2 = secondary_text

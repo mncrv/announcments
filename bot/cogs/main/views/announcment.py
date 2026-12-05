@@ -1,12 +1,9 @@
 from discord import ui, MediaGalleryItem, SeparatorSpacing
 
-from dotenv import dotenv_values
-from .. import utils
-
-config = dotenv_values("./bot/.env")
+from ..constants import DEFAULT_EVENT_IMAGE_URI
 
 class AnnouncmentView(ui.LayoutView):
-    def __init__(self, image_url: str = config["EVENT_DAY_IMAGE_LINK"] if utils.is_time_in_range(4, 16) else config["EVENT_NIGHT_IMAGE_LINK"], main_text: str = "", secondary_text: str = ""):
+    def __init__(self, image_url: str = DEFAULT_EVENT_IMAGE_URI, main_text: str = "", secondary_text: str = ""):
         super().__init__() 
         self.text1 = main_text
         self.text2 = secondary_text
