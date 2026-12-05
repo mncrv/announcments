@@ -1,6 +1,7 @@
 {
     "AnnouncmentViews": {
         "Монополия": {
+            "image": "attachment://event-night.png",
             "Container": {
                 "game_name": "Монополия",
                 "name": "・**Ждём всех на игру Монополия!**",
@@ -8,6 +9,7 @@
             }
         },
         "Alias": {
+            "image": "attachment://event-night.png",
             "Container": {
                 "game_name": "Alias",
                 "name": "・**Ждём всех на игру Alias!**",
@@ -15,6 +17,7 @@
             }
         },
         "Бункер": {
+            "image": "attachment://event-night.png",
             "Container": {
                 "game_name": "Бункер",
                 "name":"・**Ждём всех на игру Бункер!**",
@@ -22,6 +25,7 @@
             }
         },
         "Goose Goose Duck": {
+            "image": "attachment://event-night.png",
             "Container": {
                 "game_name": "Goose Goose Duck",
                 "name": "・**Ждём всех на игру Goose Goose Duck!**",
@@ -29,6 +33,7 @@
             }
         },
         "Jackbox": {
+            "image": "attachment://event-night.png",
             "Container": {
                 "game_name": "Jackbox",
                 "name": "・**Ждём всех на игру Jackbox!**",
@@ -36,6 +41,7 @@
             }
         },
         "Мафия": {
+            "image": "attachment://event-night.png",
             "Container": {
                 "game_name": "Мафия",
                 "name": "・**Ждём всех на игру Мафия!**",
@@ -43,6 +49,7 @@
             }
         },
         "Шпион": {
+            "image": "attachment://event-night.png",
             "Container": {
                 "game_name": "Шпион",
                 "name":"・**Ждём всех на игру Шпион!**",
@@ -50,6 +57,7 @@
             }
         },
         "Gartic Phone": {
+            "image": "attachment://event-night.png",
             "Container": {
                 "game_name": "Gartic Phone",
                 "name": "・**Ждём всех на игру Gartic Phone!**",
