@@ -1,4 +1,5 @@
 import time
+from datetime import time as dt_time, timezone
 
 from discord.ext import commands, tasks
 from discord import app_commands, Interaction
@@ -10,8 +11,13 @@ from dotenv import dotenv_values
 
 config = dotenv_values("./bot/.env")
 
-# Как часто напоминать об ивентах (8 часов = 3 раза в день)
-ANNOUNCEMENT_INTERVAL_HOURS = 8
+# Время отправки напоминаний по МСК (UTC+3) — только днём, 3 раза в день
+ANNOUNCEMENT_TIMES_MSK = (10, 14, 18)
+MSK_UTC_OFFSET_HOURS = 3
+ANNOUNCEMENT_TIMES_UTC = [
+    dt_time(hour=(hour - MSK_UTC_OFFSET_HOURS) % 24, tzinfo=timezone.utc)
+    for hour in ANNOUNCEMENT_TIMES_MSK
+]
 # Ссылки на ивенты, которые начнутся в ближайшие N часов
 UPCOMING_EVENTS_WINDOW_HOURS = 24
 
@@ -43,7 +49,7 @@ class Main(commands.Cog):
         else:
             await interaction.response.send_message(content="У вас недостаточно прав для использования данной комманды.")
 
-    @tasks.loop(hours=ANNOUNCEMENT_INTERVAL_HOURS)
+    @tasks.loop(time=ANNOUNCEMENT_TIMES_UTC)
     async def announce_upcoming_events(self):
         now_ts = int(time.time())
         utils.remove_passed_events(now_ts=now_ts)
