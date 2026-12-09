@@ -99,6 +99,7 @@ async def modal_submit_handler(
                 event_id=event.id,
                 event_type=type,
                 do_return=True if is_template else False,
+                start_time=utils.date_to_timestamp(date_str=modal.time.value)[0],
             )
             local_image_file = get_local_image_file(image_url)
             if is_template:
@@ -128,6 +129,7 @@ async def modal_submit_handler(
                 event_id=event.id,
                 event_type=type,
                 do_return=False,
+                start_time=utils.date_to_timestamp(date_str=modal.time.value)[0],
             )
             local_image_file = get_local_image_file(image_url)
             send_kwargs = (

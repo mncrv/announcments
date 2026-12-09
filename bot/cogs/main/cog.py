@@ -1,16 +1,30 @@
-from discord.ext import commands
+import time
+
+from discord.ext import commands, tasks
 from discord import app_commands, Interaction
 
 from .views import FirstStep
+from . import utils
 
 from dotenv import dotenv_values
 
 config = dotenv_values("./bot/.env")
 
+# Как часто напоминать об ивентах (8 часов = 3 раза в день)
+ANNOUNCEMENT_INTERVAL_HOURS = 8
+# Ссылки на ивенты, которые начнутся в ближайшие N часов
+UPCOMING_EVENTS_WINDOW_HOURS = 24
+
+
 class Main(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
-    
+        utils.init_db()
+        self.announce_upcoming_events.start()
+
+    def cog_unload(self):
+        self.announce_upcoming_events.cancel()
+
     @app_commands.command(
         name="send_announcment",
         description="Анонсируйте событие",
@@ -28,3 +42,42 @@ class Main(commands.Cog):
             await interaction.response.send_message(view=view, ephemeral=True)
         else:
             await interaction.response.send_message(content="У вас недостаточно прав для использования данной комманды.")
+
+    @tasks.loop(hours=ANNOUNCEMENT_INTERVAL_HOURS)
+    async def announce_upcoming_events(self):
+        now_ts = int(time.time())
+        utils.remove_passed_events(now_ts=now_ts)
+
+        general_chat_id = config.get("GENERAL_CHAT_ID")
+        guild = self.bot.get_guild(int(config["GUILD_ID"]))
+        if not general_chat_id or guild is None:
+            return
+
+        channel = guild.get_channel(int(general_chat_id))
+        if channel is None:
+            return
+
+        events = utils.get_upcoming_events(
+            guild_id=guild.id,
+            now_ts=now_ts,
+            within_seconds=UPCOMING_EVENTS_WINDOW_HOURS * 60 * 60,
+        )
+        # Если в ближайшем окне ивентов нет — напоминаем о самом ближайшем
+        if not events:
+            events = utils.get_upcoming_events(
+                guild_id=guild.id,
+                now_ts=now_ts,
+                limit=1,
+            )
+        if not events:
+            return
+
+        links = "\n".join(
+            f"https://discord.com/events/{guild.id}/{event['event_id']}"
+            for event in events
+        )
+        await channel.send(content=links)
+
+    @announce_upcoming_events.before_loop
+    async def before_announce_upcoming_events(self):
+        await self.bot.wait_until_ready()

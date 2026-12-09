@@ -6,3 +6,4 @@ services:
     restart: unless-stopped
     volumes:
       - ./bot/.env:/app/bot/.env:ro
+      - ./bot/data:/app/bot/data
