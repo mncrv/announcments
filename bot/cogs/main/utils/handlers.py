@@ -17,14 +17,8 @@ async def select_handler(interaction: Interaction, select: ui.Select):
         case "cinema":
             await interaction.response.send_modal(CinemaTemplateModal())
         case "own_template":
-            await interaction.response.edit_message(view=views.VoiceTypeSelect())
-        case "tribune":
             await interaction.response.send_modal(
-                EventTemplateModal(voice_type=selected)
-            )
-        case "voice_chat":
-            await interaction.response.send_modal(
-                EventTemplateModal(voice_type=selected)
+                EventTemplateModal(voice_type="voice_chat")
             )
         case _:
             template = utils.get_templates_list()["AnnouncmentViews"][selected]
@@ -44,15 +38,7 @@ async def modal_submit_handler(
     # Сразу отвечаем на запрос дабы избежать ошибки 404
     await interaction.response.defer()
 
-    channel_id = (
-        (
-            config["EVENT_VOICE_ID"]
-            if voice_type == "voice_chat"
-            else config["EVENT_TRIBUNE_ID"]
-        )
-        if type == 1
-        else config["CINEMA_TRIBUNE_ID"]
-    )
+    channel_id = config["EVENT_VOICE_ID"]
     senior_staff_channel = interaction.guild.get_channel(
         int(config["SENIOR_STAFF_CHAT_ID"])
     )
@@ -72,9 +58,9 @@ async def modal_submit_handler(
     match type:
         case 1:
             main_text = (
-                f"# {config['UTIL_DAY_THEME_FLOWER' if is_day else 'UTIL_NIGHT_THEME_FLOWER']}{template['Container']['name']}\n{template['Container']['desc']}\n> Место проведения: <#{config['EVENT_VOICE_ID'] if voice_type == 'voice_chat' else config['EVENT_TRIBUNE_ID']}>\n> Ивентмод: <@{interaction.user.id}>"
+                f"# {config['UTIL_DAY_THEME_FLOWER' if is_day else 'UTIL_NIGHT_THEME_FLOWER']}{template['Container']['name']}\n{template['Container']['desc']}\n> Место проведения: <#{config['EVENT_VOICE_ID']}>\n> Ивентмод: <@{interaction.user.id}>"
                 if is_template
-                else f"# {config['UTIL_DAY_THEME_FLOWER' if is_day else 'UTIL_NIGHT_THEME_FLOWER']}・**Ждём всех на игру {modal.name.value}**\n{modal.description.value}\n> Место проведения: <#{config['EVENT_VOICE_ID'] if voice_type == 'voice_chat' else config['EVENT_TRIBUNE_ID']}>\n> Ивентмод: <@{interaction.user.id}>"
+                else f"# {config['UTIL_DAY_THEME_FLOWER' if is_day else 'UTIL_NIGHT_THEME_FLOWER']}・**Ждём всех на игру {modal.name.value}**\n{modal.description.value}\n> Место проведения: <#{config['EVENT_VOICE_ID']}>\n Ивентмод: <@{interaction.user.id}>"
             )
             event_preview = views.AnnouncmentPreview(
                 draft=utils.EventDraft(
@@ -87,9 +73,7 @@ async def modal_submit_handler(
                     start_time=start_time,
                     start_timestamp=start_timestamp,
                     channel_id=int(channel_id),
-                    entity_type=EntityType.voice
-                    if voice_type == "voice_chat"
-                    else EntityType.stage_instance,
+                    entity_type=EntityType.voice,
                     image_url=image_url,
                     announcement_main=main_text,
                     announcement_secondary=secondary_text,
@@ -107,9 +91,7 @@ async def modal_submit_handler(
                     message_id=message_id, view=event_preview, **edit_kwargs
                 )
             else:
-                send_kwargs = (
-                    {"file": local_image_file} if local_image_file else {}
-                )
+                send_kwargs = {"file": local_image_file} if local_image_file else {}
                 await senior_staff_channel.send(view=event_preview, **send_kwargs)
                 await interaction.followup.edit_message(
                     message_id=message_id,
@@ -126,9 +108,9 @@ async def modal_submit_handler(
                     start_time=start_time,
                     start_timestamp=start_timestamp,
                     channel_id=int(channel_id),
-                    entity_type=EntityType.stage_instance,
+                    entity_type=EntityType.voice,
                     image_url=image_url,
-                    announcement_main=f"# {config['UTIL_DAY_THEME_FLOWER' if is_day else 'UTIL_NIGHT_THEME_FLOWER']}・**{modal.name.value}**\n{modal.description.value}\n> Место проведения: <#{config['CINEMA_TRIBUNE_ID']}>\n> Ивентмод: <@{interaction.user.id}>",
+                    announcement_main=f"# {config['UTIL_DAY_THEME_FLOWER' if is_day else 'UTIL_NIGHT_THEME_FLOWER']}・**{modal.name.value}**\n{modal.description.value}\n> Место проведения: <#{config['EVENT_VOICE_ID']}>\n> Ивентмод: <@{interaction.user.id}>",
                     announcement_secondary=secondary_text,
                     event_type=type,
                 ),
@@ -136,9 +118,7 @@ async def modal_submit_handler(
                 preview_event_url=f"https://discord.com/events/{interaction.guild_id}",
             )
             local_image_file = get_local_image_file(image_url)
-            send_kwargs = (
-                {"file": local_image_file} if local_image_file else {}
-            )
+            send_kwargs = {"file": local_image_file} if local_image_file else {}
             await senior_staff_channel.send(view=cinema_preview, **send_kwargs)
             await interaction.followup.edit_message(
                 message_id=message_id,
