@@ -1,3 +1,4 @@
+from .events import EVENT_URL_PLACEHOLDER, EventDraft
 from .handlers import select_handler, modal_submit_handler
 from .templates import get_templates_list
 from .date import date_to_timestamp, is_time_in_range, get_current_time_msk, get_time_from_str
@@ -21,6 +22,8 @@ __all__ = [
     "check_on_errors",
     "get_current_time_msk",
     "get_time_from_str",
+    "EVENT_URL_PLACEHOLDER",
+    "EventDraft",
     "add_event",
     "get_upcoming_events",
     "init_db",

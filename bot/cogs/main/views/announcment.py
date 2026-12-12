@@ -14,7 +14,7 @@ class AnnouncmentView(ui.LayoutView):
         self.gallery = ui.MediaGallery(MediaGalleryItem(self.image_url))
         self.container.add_item(self.gallery)
         self.container.add_item(ui.Separator(visible=True, spacing=SeparatorSpacing.large))
-        self.container.add_item(ui.TextDisplay(self.text1[0]))
+        self.container.add_item(ui.TextDisplay(self.text1))
         self.container.add_item(ui.Separator(visible=True, spacing=SeparatorSpacing.large))
         self.container.add_item(ui.TextDisplay(self.text2))
         self.container.add_item(ui.Separator(visible=True, spacing=SeparatorSpacing.large))
